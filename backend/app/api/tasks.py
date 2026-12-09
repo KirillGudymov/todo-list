@@ -3,14 +3,13 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 from pydantic import BaseModel
 from datetime import datetime
-
 from app.database import SessionLocal
 from app.models.task import Task
-from app.models.user import User # Пока просто для связи
+from app.api.auth import get_current_user
+from app.models.user import User
 
 router = APIRouter()
 
-# Схема данных для создания/обновления задачи (Pydantic)
 class TaskCreate(BaseModel):
     title: str
     description: Optional[str] = None
@@ -34,9 +33,8 @@ class TaskResponse(BaseModel):
     user_id: int
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
-# Зависимость для получения сессии БД
 def get_db():
     db = SessionLocal()
     try:
@@ -44,19 +42,14 @@ def get_db():
     finally:
         db.close()
 
-# Временная заглушка, так как авторизацию мы пока не трогаем
-# В реальности здесь будет браться текущий пользователь из токена
-def get_current_user():
-    return {"id": 1} 
-
 @router.post("/", response_model=TaskResponse, status_code=status.HTTP_201_CREATED)
-def create_task(task: TaskCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def create_task(task: TaskCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     new_task = Task(
         title=task.title,
         description=task.description,
         category_id=task.category_id,
         due_date=task.due_date,
-        user_id=current_user["id"]
+        user_id=current_user.id
     )
     db.add(new_task)
     db.commit()
@@ -64,14 +57,13 @@ def create_task(task: TaskCreate, db: Session = Depends(get_db), current_user: d
     return new_task
 
 @router.get("/", response_model=List[TaskResponse])
-def get_tasks(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    # Пока возвращаем все задачи (позже добавим фильтрацию по user_id)
-    tasks = db.query(Task).all()
+def get_tasks(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    tasks = db.query(Task).filter(Task.user_id == current_user.id).all()
     return tasks
 
 @router.put("/{task_id}", response_model=TaskResponse)
-def update_task(task_id: int, task_update: TaskUpdate, db: Session = Depends(get_db)):
-    task = db.query(Task).filter(Task.id == task_id).first()
+def update_task(task_id: int, task_update: TaskUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    task = db.query(Task).filter(Task.id == task_id, Task.user_id == current_user.id).first()
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
     
@@ -91,8 +83,8 @@ def update_task(task_id: int, task_update: TaskUpdate, db: Session = Depends(get
     return task
 
 @router.delete("/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_task(task_id: int, db: Session = Depends(get_db)):
-    task = db.query(Task).filter(Task.id == task_id).first()
+def delete_task(task_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    task = db.query(Task).filter(Task.id == task_id, Task.user_id == current_user.id).first()
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
     
