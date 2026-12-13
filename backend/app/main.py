@@ -20,6 +20,7 @@ app.add_middleware(
 # Подключаем роутер для задач
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
 app.include_router(users.router, prefix="/api/users", tags=["Users"])
+app.include_router(tasks_router.router, prefix="/api/tasks", tags=["Tasks"])
 
 @app.get("/")
 def read_root():
