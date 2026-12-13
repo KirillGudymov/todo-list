@@ -1,0 +1,2 @@
+.app-header { display: flex; align-items: center; height: 85px; padding: 0 60px; background: #fff; text-align: left; }
+.app-header__logo { font-size: 1.6rem; font-weight: 700; color: #1f2a44; }
