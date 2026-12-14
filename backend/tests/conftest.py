@@ -1,54 +1,26 @@
-﻿import pytest
-import os
-from sqlalchemy import create_engine, event
-from sqlalchemy.orm import sessionmaker
-from app.database import Base
-from app.models import user, task, category
-from app.main import app
+import pytest
 from fastapi.testclient import TestClient
-from app.api.auth import get_current_user
-from app.models.user import User
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 
-TEST_DB_FILE = "test_integrity.db"
-SQLALCHEMY_DATABASE_URL = f"sqlite:///{TEST_DB_FILE}"
+from app import database
+from app.api import deps
 
-def get_engine():
-    engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False})
-    @event.listens_for(engine, "connect")
-    def set_sqlite_pragma(dbapi_connection, connection_record):
-        cursor = dbapi_connection.cursor()
-        cursor.execute("PRAGMA foreign_keys=ON")
-        cursor.close()
-    return engine
 
 @pytest.fixture
-def db_session():
-    if os.path.exists(TEST_DB_FILE):
-        os.remove(TEST_DB_FILE)
-    engine = get_engine()
-    Base.metadata.create_all(bind=engine)
-    SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-    session = SessionLocal()
+def client(monkeypatch):
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    # app.main creates tables on import. Bind both startup and requests to SQLite.
+    monkeypatch.setattr(database, "engine", engine)
+    monkeypatch.setattr(deps, "SessionLocal", sessionmaker(bind=engine))
+    from app.main import app
+
+    database.Base.metadata.create_all(engine)
     try:
-        yield session
+        with TestClient(app) as test_client:
+            yield test_client
     finally:
-        session.close()
         engine.dispose()
-        if os.path.exists(TEST_DB_FILE):
-            os.remove(TEST_DB_FILE)
-
-@pytest.fixture
-def client(db_session):
-    user = User(email="testclient@example.com", hashed_password="hashed")
-    db_session.add(user)
-    db_session.commit()
-    db_session.refresh(user)
-
-    def override_get_current_user():
-        return user
-
-    app.dependency_overrides[get_current_user] = override_get_current_user
-    with TestClient(app) as c:
-        c.user = user
-        yield c
-    app.dependency_overrides.clear()

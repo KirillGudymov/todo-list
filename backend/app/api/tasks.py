@@ -1,11 +1,11 @@
 ﻿from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional
-from pydantic import BaseModel, EmailStr, ConfigDict
+from pydantic import BaseModel, ConfigDict
 from datetime import datetime
-from app.database import SessionLocal
+from app.api.deps import get_current_user, get_db
+from app.models.category import Category
 from app.models.task import Task
-from app.api.auth import get_current_user
 from app.models.user import User
 
 router = APIRouter()
@@ -32,18 +32,20 @@ class TaskResponse(BaseModel):
     category_id: Optional[int] = None
     user_id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+def check_category_owner(db: Session, category_id: int, user_id: int) -> None:
+    category = db.query(Category.id).filter(
+        Category.id == category_id, Category.user_id == user_id
+    ).first()
+    if category is None:
+        raise HTTPException(status_code=404, detail="Category not found")
+
 
 @router.post("/", response_model=TaskResponse, status_code=status.HTTP_201_CREATED)
 def create_task(task: TaskCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    if task.category_id is not None:
+        check_category_owner(db, task.category_id, current_user.id)
     new_task = Task(
         title=task.title,
         description=task.description,
@@ -101,6 +103,9 @@ def update_task(task_id: int, task_update: TaskUpdate, db: Session = Depends(get
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
     
+    if task_update.category_id is not None:
+        check_category_owner(db, task_update.category_id, current_user.id)
+
     if task_update.title is not None:
         task.title = task_update.title
     if task_update.description is not None:
