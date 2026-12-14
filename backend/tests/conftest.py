@@ -1,29 +1,26 @@
-﻿import pytest
+import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from app.database import Base
-from app.models import user, task, category
-from app.main import app
-from fastapi.testclient import TestClient
-from app.database import SessionLocal
+from sqlalchemy.pool import StaticPool
 
-# Используем SQLite в памяти для тестов
-SQLALCHEMY_DATABASE_URL = "sqlite:///./test.db"
-engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False})
-TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+from app import database
+from app.api import deps
 
-Base.metadata.create_all(bind=engine)
 
-def override_get_db():
+@pytest.fixture
+def client(monkeypatch):
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    # app.main creates tables on import. Bind both startup and requests to SQLite.
+    monkeypatch.setattr(database, "engine", engine)
+    monkeypatch.setattr(deps, "SessionLocal", sessionmaker(bind=engine))
+    from app.main import app
+
+    database.Base.metadata.create_all(engine)
     try:
-        db = TestingSessionLocal()
-        yield db
+        with TestClient(app) as test_client:
+            yield test_client
     finally:
-        db.close()
-
-app.dependency_overrides[SessionLocal] = override_get_db
-
-@pytest.fixture(scope="module")
-def client():
-    with TestClient(app) as c:
-        yield c
+        engine.dispose()
