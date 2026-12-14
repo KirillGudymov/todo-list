@@ -1,4 +1,4 @@
-﻿from fastapi import APIRouter, Depends, HTTPException, status
+﻿from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from pydantic import BaseModel, EmailStr, ConfigDict
@@ -61,7 +61,7 @@ def get_tasks(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
     status: Optional[bool] = None,
-    category_id: Optional[int] = None,
+    category_id: Optional[List[int]] = Query(default=None),
     due_date_from: Optional[datetime] = None,
     due_date_to: Optional[datetime] = None,
     sort_by: Optional[str] = "created_at",
@@ -69,21 +69,17 @@ def get_tasks(
 ):
     query = db.query(Task).filter(Task.user_id == current_user.id)
 
-    # Фильтр по статусу
     if status is not None:
         query = query.filter(Task.status == status)
 
-    # Фильтр по категории
-    if category_id is not None:
-        query = query.filter(Task.category_id == category_id)
+    if category_id:
+        query = query.filter(Task.category_id.in_(category_id))
 
-    # Фильтр по дедлайну (диапазон)
     if due_date_from is not None:
         query = query.filter(Task.due_date >= due_date_from)
     if due_date_to is not None:
         query = query.filter(Task.due_date <= due_date_to)
 
-    # Сортировка
     allowed_sort_fields = {
         "created_at": Task.created_at,
         "due_date": Task.due_date,
