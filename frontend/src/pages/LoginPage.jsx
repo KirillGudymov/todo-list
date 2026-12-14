@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api/axios'
+import './LoginPage.css'
 
 function LoginPage() {
   const [isRegister, setIsRegister] = useState(false)
@@ -40,42 +41,58 @@ function LoginPage() {
   }
 
   return (
-    <main style={{ maxWidth: '360px', margin: '60px auto', padding: '0 16px' }}>
-      <h1>{isRegister ? 'Регистрация' : 'Вход'}</h1>
+    <main className="auth-page">
+      <div className="auth-card">
+        <h1 className="auth-card__title">
+          {isRegister ? 'Регистрация' : 'Добро пожаловать'}
+        </h1>
+        <p className="auth-card__subtitle">
+          {isRegister
+            ? 'Создайте аккаунт, чтобы вести свои задачи'
+            : 'Войдите, чтобы открыть свои задачи'}
+        </p>
 
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-        <input
-          type="password"
-          placeholder="Пароль"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
+        <form onSubmit={handleSubmit} className="auth-form">
+          <label className="auth-form__label" htmlFor="email">Email</label>
+          <input
+            id="email"
+            className="auth-form__input"
+            type="email"
+            placeholder="name@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
 
-        {error && <p style={{ color: 'red', margin: 0 }}>{error}</p>}
+          <label className="auth-form__label" htmlFor="password">Пароль</label>
+          <input
+            id="password"
+            className="auth-form__input"
+            type="password"
+            placeholder="••••••••"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
 
-        <button type="submit" disabled={loading}>
-          {loading ? 'Загрузка...' : isRegister ? 'Зарегистрироваться' : 'Войти'}
+          {error && <p className="auth-form__error">{error}</p>}
+
+          <button type="submit" className="auth-form__submit" disabled={loading}>
+            {loading ? 'Загрузка...' : isRegister ? 'Зарегистрироваться' : 'Войти'}
+          </button>
+        </form>
+
+        <button
+          type="button"
+          className="auth-card__switch"
+          onClick={() => {
+            setIsRegister(!isRegister)
+            setError('')
+          }}
+        >
+          {isRegister ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться'}
         </button>
-      </form>
-
-      <button
-        type="button"
-        onClick={() => {
-          setIsRegister(!isRegister)
-          setError('')
-        }}
-        style={{ marginTop: '12px', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
-      >
-        {isRegister ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться'}
-      </button>
+      </div>
     </main>
   )
 }
