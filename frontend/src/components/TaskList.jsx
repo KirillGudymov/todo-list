@@ -3,7 +3,7 @@ import api from '../api/axios'
 import TaskCard from './TaskCard'
 import './TaskList.css'
 
-function TaskList() {
+function TaskList({ reloadKey = 0, onEdit }) {
   const [tasks, setTasks] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -14,7 +14,10 @@ function TaskList() {
     async function loadTasks() {
       try {
         const response = await api.get('/api/tasks/')
-        if (!cancelled) setTasks(response.data)
+        if (!cancelled) {
+          setTasks(response.data)
+          setError(null)
+        }
       } catch {
         if (!cancelled) {
           setError('Не удалось загрузить задачи. Проверьте, что сервер запущен.')
@@ -28,7 +31,7 @@ function TaskList() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [reloadKey])
 
   async function handleToggle(task) {
     try {
@@ -65,7 +68,7 @@ function TaskList() {
       </div>
       <ul className="task-list">
         {tasks.map((task) => (
-          <TaskCard key={task.id} task={task} onToggle={handleToggle} />
+          <TaskCard key={task.id} task={task} onToggle={handleToggle} onEdit={onEdit} />
         ))}
       </ul>
     </div>

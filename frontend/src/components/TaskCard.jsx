@@ -5,7 +5,7 @@ function formatDate(value) {
   return new Date(value).toLocaleDateString('ru-RU')
 }
 
-function TaskCard({ task, onToggle }) {
+function TaskCard({ task, onToggle, onEdit }) {
   return (
     <li className={`task-card ${task.status ? 'task-card--done' : ''}`}>
       <div className="task-card__main">
@@ -38,7 +38,7 @@ function TaskCard({ task, onToggle }) {
       </div>
 
       <div className="task-card__actions">
-        <button type="button" className="task-card__link">Изменить</button>
+        <button type="button" className="task-card__link" onClick={() => onEdit(task)}>Изменить</button>
         <button type="button" className="task-card__link task-card__link--danger">
           Удалить
         </button>
