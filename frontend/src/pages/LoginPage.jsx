@@ -3,27 +3,65 @@ import { useNavigate } from 'react-router-dom'
 import api from '../api/axios'
 import './LoginPage.css'
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 function LoginPage() {
   const [isRegister, setIsRegister] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
 
+  const validateForm = () => {
+    const trimmedEmail = email.trim()
+
+    if (!trimmedEmail) {
+      return 'Введите email'
+    }
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
+      return 'Введите корректный email (например, name@example.com)'
+    }
+    if (password.length < 6) {
+      return 'Пароль должен содержать минимум 6 символов'
+    }
+    if (isRegister) {
+      if (!confirmPassword) {
+        return 'Подтвердите пароль'
+      }
+      if (password !== confirmPassword) {
+        return 'Пароли не совпадают'
+      }
+    }
+
+    return ''
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+
+    const validationError = validateForm()
+    if (validationError) {
+      setError(validationError)
+      return
+    }
+
     setLoading(true)
 
     try {
+      const trimmedEmail = email.trim()
       let response
 
       if (isRegister) {
-        response = await api.post('/api/auth/register', { email, password })
+        response = await api.post('/api/auth/register', {
+          email: trimmedEmail,
+          password,
+        })
       } else {
         const formData = new URLSearchParams()
-        formData.append('username', email)
+        formData.append('username', trimmedEmail)
         formData.append('password', password)
 
         response = await api.post('/api/auth/login', formData, {
@@ -31,13 +69,33 @@ function LoginPage() {
         })
       }
 
+      if (!response.data?.access_token) {
+        setError('Сервер не вернул токен авторизации')
+        return
+      }
+
       localStorage.setItem('access_token', response.data.access_token)
       navigate('/', { replace: true })
     } catch (err) {
-      setError(err.response?.data?.detail || 'Ошибка авторизации. Проверьте данные.')
+      const detail = err.response?.data?.detail
+      if (typeof detail === 'string') {
+        setError(detail)
+      } else if (err.response?.status === 401) {
+        setError('Неверный email или пароль')
+      } else if (err.response?.status === 400) {
+        setError('Пользователь с таким email уже зарегистрирован')
+      } else {
+        setError('Не удалось выполнить запрос. Проверьте подключение к серверу.')
+      }
     } finally {
       setLoading(false)
     }
+  }
+
+  const handleSwitchMode = () => {
+    setIsRegister((prev) => !prev)
+    setError('')
+    setConfirmPassword('')
   }
 
   return (
@@ -52,7 +110,7 @@ function LoginPage() {
             : 'Войдите, чтобы открыть свои задачи'}
         </p>
 
-        <form onSubmit={handleSubmit} className="auth-form">
+        <form onSubmit={handleSubmit} className="auth-form" noValidate>
           <label className="auth-form__label" htmlFor="email">Email</label>
           <input
             id="email"
@@ -69,13 +127,34 @@ function LoginPage() {
             id="password"
             className="auth-form__input"
             type="password"
-            placeholder="••••••••"
+            placeholder="Минимум 6 символов"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
 
-          {error && <p className="auth-form__error">{error}</p>}
+          {isRegister && (
+            <>
+              <label className="auth-form__label" htmlFor="confirmPassword">
+                Подтверждение пароля
+              </label>
+              <input
+                id="confirmPassword"
+                className="auth-form__input"
+                type="password"
+                placeholder="Повторите пароль"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+              />
+            </>
+          )}
+
+          {error && (
+            <p className="auth-form__error" role="alert">
+              {error}
+            </p>
+          )}
 
           <button type="submit" className="auth-form__submit" disabled={loading}>
             {loading ? 'Загрузка...' : isRegister ? 'Зарегистрироваться' : 'Войти'}
@@ -85,10 +164,7 @@ function LoginPage() {
         <button
           type="button"
           className="auth-card__switch"
-          onClick={() => {
-            setIsRegister(!isRegister)
-            setError('')
-          }}
+          onClick={handleSwitchMode}
         >
           {isRegister ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться'}
         </button>
