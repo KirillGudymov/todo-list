@@ -2,31 +2,56 @@ name: CI Pipeline
 
 on:
   push:
-    branches: [ develop, main ]
+    branches: [develop, main]
   pull_request:
-    branches: [ develop, main ]
+    branches: [develop, main]
+
+permissions:
+  contents: read
 
 jobs:
   backend-tests:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        
-      - name: Set up Python 3.10
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
-          
-      - name: Install dependencies
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run pytest with an isolated database
+        env:
+          DATABASE_URL: sqlite:///${{ runner.temp }}/todo-ci.db
+        run: python -m pytest -q
+
+  frontend-checks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Build frontend
+        run: npm run build
+      - name: Run Vitest
         run: |
-          cd backend
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          
-      - name: Run tests
-        run: |
-          cd backend
-          # Пока тестов нет, просто проверим, что main.py импортируется без ошибок
-          python -c "from app.main import app"
-          # Когда У2 напишет тесты, раскомментировать: pytest
+          if [ -x ./node_modules/.bin/vitest ]; then
+            ./node_modules/.bin/vitest run
+          elif git ls-files | grep -E '\.(test|spec)\.[cm]?[jt]sx?$'; then
+            echo "::error::Frontend tests exist but Vitest is missing."
+            exit 1
+          else
+            echo "::notice::Vitest is pending in issue #71. Only the build was checked."
+          fi
