@@ -57,9 +57,47 @@ def create_task(task: TaskCreate, db: Session = Depends(get_db), current_user: U
     return new_task
 
 @router.get("/", response_model=List[TaskResponse])
-def get_tasks(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    tasks = db.query(Task).filter(Task.user_id == current_user.id).all()
-    return tasks
+def get_tasks(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    status: Optional[bool] = None,
+    category_id: Optional[int] = None,
+    due_date_from: Optional[datetime] = None,
+    due_date_to: Optional[datetime] = None,
+    sort_by: Optional[str] = "created_at",
+    order: Optional[str] = "desc",
+):
+    query = db.query(Task).filter(Task.user_id == current_user.id)
+
+    # Фильтр по статусу
+    if status is not None:
+        query = query.filter(Task.status == status)
+
+    # Фильтр по категории
+    if category_id is not None:
+        query = query.filter(Task.category_id == category_id)
+
+    # Фильтр по дедлайну (диапазон)
+    if due_date_from is not None:
+        query = query.filter(Task.due_date >= due_date_from)
+    if due_date_to is not None:
+        query = query.filter(Task.due_date <= due_date_to)
+
+    # Сортировка
+    allowed_sort_fields = {
+        "created_at": Task.created_at,
+        "due_date": Task.due_date,
+        "title": Task.title,
+        "status": Task.status,
+    }
+    sort_column = allowed_sort_fields.get(sort_by, Task.created_at)
+
+    if order.lower() == "asc":
+        query = query.order_by(sort_column.asc())
+    else:
+        query = query.order_by(sort_column.desc())
+
+    return query.all()
 
 @router.put("/{task_id}", response_model=TaskResponse)
 def update_task(task_id: int, task_update: TaskUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
