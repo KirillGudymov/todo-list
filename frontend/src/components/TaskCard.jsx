@@ -1,11 +1,13 @@
 import './TaskList.css'
 
+
 function formatDate(value) {
   if (!value) return '—'
   return new Date(value).toLocaleDateString('ru-RU')
 }
 
-function TaskCard({ task, onToggle }) {
+
+function TaskCard({ task, isPending = false, onToggle, onDelete }) {
   return (
     <li className={`task-card ${task.status ? 'task-card--done' : ''}`}>
       <div className="task-card__main">
@@ -13,8 +15,11 @@ function TaskCard({ task, onToggle }) {
           type="checkbox"
           className="task-card__check"
           checked={task.status}
+          disabled={isPending}
           onChange={() => onToggle(task)}
-          aria-label="Отметить выполненной"
+          aria-label={
+            task.status ? 'Отметить невыполненной' : 'Отметить выполненной'
+          }
         />
         <div className="task-card__body">
           <h3 className="task-card__title">{task.title}</h3>
@@ -27,7 +32,9 @@ function TaskCard({ task, onToggle }) {
         </div>
       </div>
 
+
       <div className="task-card__due">{formatDate(task.due_date)}</div>
+
 
       <div className="task-card__category">
         {task.category_id ? (
@@ -37,14 +44,20 @@ function TaskCard({ task, onToggle }) {
         )}
       </div>
 
+
       <div className="task-card__actions">
         <button type="button" className="task-card__link">Изменить</button>
-        <button type="button" className="task-card__link task-card__link--danger">
+        <button
+          type="button"
+          className="task-card__link task-card__link--danger"
+          onClick={() => onDelete(task)}
+        >
           Удалить
         </button>
       </div>
     </li>
   )
 }
+
 
 export default TaskCard

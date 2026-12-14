@@ -31,3 +31,23 @@
   .task-head { display: none; }
   .task-card { grid-template-columns: 1fr; gap: 8px; }
 }
+
+.task-error--banner {
+  margin: 0 0 12px;
+}
+
+
+.task-card--done .task-card__title {
+  text-decoration: line-through;
+  color: #9ca3af;
+}
+
+
+.task-card--done {
+  opacity: 0.75;
+}
+
+
+.task-card__check:disabled {
+  cursor: wait;
+}
