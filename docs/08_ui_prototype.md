@@ -44,7 +44,7 @@
 
 
 
-![Экран входа](images/ui/01_login.png)
+![Экран входа](prototypes/01_login.png)
 
 
 
@@ -96,7 +96,7 @@
 
 
 
-![Главный экран со списком задач](images/ui/02_tasks.png)
+![Главный экран со списком задач](prototypes/02_tasks.png)
 
 
 
@@ -236,7 +236,7 @@
 
 
 
-![Модальное окно создания задачи](images/ui/03_create_task.png)
+![Модальное окно создания задачи](prototypes/03_create_task.png)
 
 
 
