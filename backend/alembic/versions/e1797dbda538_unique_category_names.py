@@ -38,5 +38,15 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    connection = op.get_bind()
+    if connection.dialect.name in {"mysql", "mariadb"}:
+        # InnoDB may reuse the unique index for the foreign key on user_id.
+        indexes = sa.inspect(connection).get_indexes("categories")
+        if not any(
+            index["name"] != CONSTRAINT and index["column_names"][:1] == ["user_id"]
+            for index in indexes
+        ):
+            op.create_index("ix_categories_user_id", "categories", ["user_id"])
+
     with op.batch_alter_table("categories") as batch:
         batch.drop_constraint(CONSTRAINT, type_="unique")
