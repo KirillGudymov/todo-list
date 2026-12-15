@@ -21,9 +21,14 @@ if config.config_file_name is not None:
 import sys
 import os
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
-from app.database import Base
+from app.database import Base, SQLALCHEMY_DATABASE_URL
 from app.models import user, task, category
 target_metadata = Base.metadata
+database_url = os.getenv("DATABASE_URL")
+if database_url is None and os.getenv("DB_HOST"):
+    database_url = SQLALCHEMY_DATABASE_URL
+if database_url:
+    config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
