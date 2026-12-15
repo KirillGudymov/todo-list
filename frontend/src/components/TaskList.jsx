@@ -5,10 +5,33 @@ import ConfirmModal from './ConfirmModal'
 import './TaskList.css'
 
 
-function TaskList() {
+const NO_FILTERS = { categoryIds: [], status: 'all', sort: 'due_date:asc' }
+
+
+function buildParams(filters) {
+  const params = new URLSearchParams()
+  filters.categoryIds.forEach((id) => params.append('category_id', id))
+  if (filters.status === 'done') params.append('status', 'true')
+  if (filters.status === 'todo') params.append('status', 'false')
+  const [sortBy, order] = filters.sort.split(':')
+  params.append('sort_by', sortBy)
+  params.append('order', order)
+  return params
+}
+
+
+function TaskList({
+  filters = NO_FILTERS,
+  categories = [],
+  reloadKey = 0,
+  hasActiveFilters = false,
+  onResetFilters,
+  onEdit,
+}) {
   const [tasks, setTasks] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState(null)
+  const [retryTick, setRetryTick] = useState(0)
   const [actionError, setActionError] = useState(null)
   const [pendingIds, setPendingIds] = useState([])
   const [taskToDelete, setTaskToDelete] = useState(null)
@@ -22,8 +45,13 @@ function TaskList() {
 
     async function loadTasks() {
       try {
-        const response = await api.get('/api/tasks/')
-        if (!cancelled) setTasks(response.data)
+        const response = await api.get('/api/tasks/', {
+          params: buildParams(filters),
+        })
+        if (!cancelled) {
+          setTasks(response.data)
+          setLoadError(null)
+        }
       } catch {
         if (!cancelled) {
           setLoadError('Не удалось загрузить задачи. Проверьте, что сервер запущен.')
@@ -38,7 +66,10 @@ function TaskList() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [filters, reloadKey, retryTick])
+
+
+  const categoryNames = Object.fromEntries(categories.map((c) => [c.id, c.name]))
 
 
   async function handleToggle(task) {
@@ -106,11 +137,36 @@ function TaskList() {
 
 
   if (loadError) {
-    return <p className="task-error">{loadError}</p>
+    return (
+      <div className="task-empty">
+        <p className="task-error">{loadError}</p>
+        <button
+          type="button"
+          className="task-filter__reset"
+          onClick={() => setRetryTick((prev) => prev + 1)}
+        >
+          Повторить
+        </button>
+      </div>
+    )
   }
 
 
   if (tasks.length === 0) {
+    if (hasActiveFilters) {
+      return (
+        <div className="task-empty">
+          <p>По выбранным фильтрам задач не найдено.</p>
+          <button
+            type="button"
+            className="task-filter__reset"
+            onClick={onResetFilters}
+          >
+            Сбросить фильтры
+          </button>
+        </div>
+      )
+    }
     return <p className="task-empty">У вас пока нет задач. Создайте первую!</p>
   }
 
@@ -133,8 +189,10 @@ function TaskList() {
           <TaskCard
             key={task.id}
             task={task}
+            categoryName={categoryNames[task.category_id]}
             isPending={pendingIds.includes(task.id)}
             onToggle={handleToggle}
+            onEdit={onEdit}
             onDelete={handleDeleteRequest}
           />
         ))}
@@ -154,6 +212,7 @@ function TaskList() {
     </div>
   )
 }
+
 
 
 export default TaskList

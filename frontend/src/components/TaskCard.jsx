@@ -7,7 +7,14 @@ function formatDate(value) {
 }
 
 
-function TaskCard({ task, isPending = false, onToggle, onDelete }) {
+function TaskCard({
+  task,
+  categoryName,
+  isPending = false,
+  onToggle,
+  onEdit,
+  onDelete,
+}) {
   return (
     <li className={`task-card ${task.status ? 'task-card--done' : ''}`}>
       <div className="task-card__main">
@@ -38,7 +45,9 @@ function TaskCard({ task, isPending = false, onToggle, onDelete }) {
 
       <div className="task-card__category">
         {task.category_id ? (
-          <span className="task-card__badge">Категория №{task.category_id}</span>
+          <span className="task-card__badge">
+            {categoryName ?? `Категория №${task.category_id}`}
+          </span>
         ) : (
           '—'
         )}
@@ -46,7 +55,13 @@ function TaskCard({ task, isPending = false, onToggle, onDelete }) {
 
 
       <div className="task-card__actions">
-        <button type="button" className="task-card__link">Изменить</button>
+        <button
+          type="button"
+          className="task-card__link"
+          onClick={() => onEdit(task)}
+        >
+          Изменить
+        </button>
         <button
           type="button"
           className="task-card__link task-card__link--danger"
@@ -58,6 +73,4 @@ function TaskCard({ task, isPending = false, onToggle, onDelete }) {
     </li>
   )
 }
-
-
 export default TaskCard
