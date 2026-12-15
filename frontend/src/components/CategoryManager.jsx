@@ -4,10 +4,6 @@ import ConfirmModal from './ConfirmModal'
 import './CategoryManager.css'
 
 
-// TODO: включить, когда бэкенд добавит DELETE /api/categories/{id}
-const DELETE_SUPPORTED = false
-
-
 function CategoryManager({ categories, loadError, onCreated, onDeleted }) {
   const [name, setName] = useState('')
   const [isCreating, setIsCreating] = useState(false)
@@ -117,12 +113,8 @@ function CategoryManager({ categories, loadError, onCreated, onDeleted }) {
                   type="button"
                   className="category-manager__remove"
                   aria-label={`Удалить категорию ${c.name}`}
-                  title={
-                    DELETE_SUPPORTED
-                      ? 'Удалить категорию'
-                      : 'Удаление категорий появится позже'
-                  }
-                  disabled={!DELETE_SUPPORTED}
+                  title="Удалить категорию"
+                  disabled={isDeleting}
                   onClick={() => handleDeleteRequest(c)}
                 >
                   ×
@@ -130,11 +122,6 @@ function CategoryManager({ categories, loadError, onCreated, onDeleted }) {
               </li>
             ))}
           </ul>
-          {!DELETE_SUPPORTED && (
-            <p className="category-manager__hint">
-              Удаление категорий пока недоступно: ждём поддержки на сервере.
-            </p>
-          )}
         </>
       )}
 
