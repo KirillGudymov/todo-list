@@ -4,16 +4,18 @@ services:
     container_name: todo-db
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
       MYSQL_DATABASE: ${DB_NAME:-todo_list}
       MYSQL_USER: ${DB_USER:-todo_user}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-todo_password}
-    ports:
-      - "3306:3306"
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test:
+        - CMD-SHELL
+        - >-
+          MYSQL_PWD="$$MYSQL_PASSWORD" mysql --protocol=TCP --host=127.0.0.1
+          --user="$$MYSQL_USER" --database="$$MYSQL_DATABASE" --execute="SELECT 1"
       interval: 10s
       timeout: 5s
       retries: 5
@@ -26,12 +28,18 @@ services:
     env_file:
       - .env
     environment:
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
       DB_HOST: ${DB_HOST:-db}
       DB_USER: ${DB_USER:-todo_user}
-      DB_PASSWORD: ${DB_PASSWORD:-todo_password}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       DB_NAME: ${DB_NAME:-todo_list}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
     depends_on:
       db:
         condition: service_healthy
@@ -44,7 +52,7 @@ services:
     container_name: todo-frontend
     restart: always
     ports:
-      - "3000:80"
+      - "127.0.0.1:3000:80"
     depends_on:
       - backend
 
