@@ -54,6 +54,30 @@ describe('LoginPage', () => {
     expect(await screen.findByText('Home Page')).toBeInTheDocument()
   })
 
+  it('отправляет непустой короткий пароль при входе в API и при успехе переводит на /', async () => {
+    api.post.mockResolvedValueOnce({ data: { access_token: 'jwt-short-pass-789' } })
+    const user = userEvent.setup()
+
+    const { container } = renderLogin()
+    const form = container.querySelector('form')
+
+    await user.type(screen.getByPlaceholderText('name@example.com'), 'existing@example.com')
+    await user.type(screen.getByLabelText(/^Пароль$/i), '123')
+    await user.click(within(form).getByRole('button', { name: /Войти/i }))
+
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledTimes(1)
+    })
+
+    const [url, body] = api.post.mock.calls[0]
+    expect(url).toBe('/api/auth/login')
+    expect(body).toBeInstanceOf(URLSearchParams)
+    expect(body.get('username')).toBe('existing@example.com')
+    expect(body.get('password')).toBe('123')
+    expect(localStorage.getItem('access_token')).toBe('jwt-short-pass-789')
+    expect(await screen.findByText('Home Page')).toBeInTheDocument()
+  })
+
   it('переключается в режим регистрации, заполняет подтверждение пароля и отправляет /api/auth/register', async () => {
     api.post.mockResolvedValueOnce({ data: { access_token: 'jwt-reg-456' } })
     const user = userEvent.setup()
