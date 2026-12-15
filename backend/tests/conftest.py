@@ -25,16 +25,6 @@ def client(monkeypatch):
     finally:
         engine.dispose()
 
-@pytest.fixture
-def auth_client(client):
-    """Клиент с авторизацией: регистрирует тестового пользователя и добавляет токен."""
-    email = "filter_auth@example.com"
-    password = "testpassword123"
-    reg = client.post("/api/auth/register", json={"email": email, "password": password})
-    assert reg.status_code == 201, f"Register failed: {reg.text}"
-    token = reg.json()["access_token"]
-    client.headers.update({"Authorization": f"Bearer {token}"})
-    return client
 
 @pytest.fixture
 def auth_client(client):
