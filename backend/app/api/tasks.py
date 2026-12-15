@@ -37,7 +37,7 @@ class TaskResponse(BaseModel):
 def check_category_owner(db: Session, category_id: int, user_id: int) -> None:
     category = db.query(Category.id).filter(
         Category.id == category_id, Category.user_id == user_id
-    ).first()
+    ).with_for_update().first()
     if category is None:
         raise HTTPException(status_code=404, detail="Category not found")
 
@@ -102,19 +102,19 @@ def update_task(task_id: int, task_update: TaskUpdate, db: Session = Depends(get
     task = db.query(Task).filter(Task.id == task_id, Task.user_id == current_user.id).first()
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
-    
+
     if task_update.category_id is not None:
         check_category_owner(db, task_update.category_id, current_user.id)
 
     if task_update.title is not None:
         task.title = task_update.title
-    if task_update.description is not None:
+    if "description" in task_update.model_fields_set:
         task.description = task_update.description
     if task_update.status is not None:
         task.status = task_update.status
-    if task_update.category_id is not None:
+    if "category_id" in task_update.model_fields_set:
         task.category_id = task_update.category_id
-    if task_update.due_date is not None:
+    if "due_date" in task_update.model_fields_set:
         task.due_date = task_update.due_date
 
     db.commit()
@@ -126,7 +126,7 @@ def delete_task(task_id: int, db: Session = Depends(get_db), current_user: User 
     task = db.query(Task).filter(Task.id == task_id, Task.user_id == current_user.id).first()
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
-    
+
     db.delete(task)
     db.commit()
     return None
