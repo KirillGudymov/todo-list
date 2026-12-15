@@ -7,7 +7,7 @@ function formatDate(value) {
 }
 
 
-function TaskCard({ task, isPending = false, onToggle, onDelete }) {
+function TaskCard({ task, categoryName, isPending = false, onToggle, onDelete })  {
   return (
     <li className={`task-card ${task.status ? 'task-card--done' : ''}`}>
       <div className="task-card__main">
@@ -38,7 +38,7 @@ function TaskCard({ task, isPending = false, onToggle, onDelete }) {
 
       <div className="task-card__category">
         {task.category_id ? (
-          <span className="task-card__badge">Категория №{task.category_id}</span>
+          <span className="task-card__badge">{categoryName ?? `Категория №${task.category_id}`}</span>
         ) : (
           '—'
         )}
