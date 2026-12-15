@@ -71,3 +71,11 @@
 | Решение | Ответственный | Срок | Как проверить | Issue или PR |
 |---|---|---|---|---|
 | Ожидает обсуждения | — | — | — | — |
+
+## Срез после интеграции 16 декабря 2026 года
+
+- [#75](https://github.com/KirillGudymov/todo-list/pull/75), [#76](https://github.com/KirillGudymov/todo-list/pull/76) и [#78](https://github.com/KirillGudymov/todo-list/pull/78) вошли в develop. Фильтры принимают повторяемый параметр category_id. Проверки целостности БД вынесены в отдельный модуль.
+- [#89](https://github.com/KirillGudymov/todo-list/pull/89) добавил удаление категорий с сохранением задач и миграцию уникальности. [#86](https://github.com/KirillGudymov/todo-list/pull/86) вернул форму задач и подключил категории и фильтры.
+- После [#83](https://github.com/KirillGudymov/todo-list/pull/83) CI запускает Vitest вместе со сборкой React и pytest. [Проверки develop](https://github.com/KirillGudymov/todo-list/actions/runs/49623403705) прошли.
+- [#87](https://github.com/KirillGudymov/todo-list/pull/87) и [#88](https://github.com/KirillGudymov/todo-list/pull/88) обновили [протокол проверок](12_test_results.md) и описание архитектуры. В протоколе 29 Passed и 1 Blocked. Для TC-29 нет отдельной операции чтения по ID. Изоляция списка и запрет изменения чужой задачи подтверждены.
+- Вопросы ретроспективы готовы к обсуждению. Решения команды в протокол пока не внесены.

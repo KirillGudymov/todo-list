@@ -1,5 +1,5 @@
 # Этап 1: сборка React-приложения
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 
 WORKDIR /app
 
