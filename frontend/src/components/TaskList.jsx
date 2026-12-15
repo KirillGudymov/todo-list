@@ -26,6 +26,7 @@ function TaskList({
   reloadKey = 0,
   hasActiveFilters = false,
   onResetFilters,
+  onEdit,
 }) {
   const [tasks, setTasks] = useState([])
   const [isLoading, setIsLoading] = useState(true)
@@ -191,6 +192,7 @@ function TaskList({
             categoryName={categoryNames[task.category_id]}
             isPending={pendingIds.includes(task.id)}
             onToggle={handleToggle}
+            onEdit={onEdit}
             onDelete={handleDeleteRequest}
           />
         ))}
@@ -210,6 +212,7 @@ function TaskList({
     </div>
   )
 }
+
 
 
 export default TaskList

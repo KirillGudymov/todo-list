@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import api from '../api/axios'
 import CategoryManager from '../components/CategoryManager'
 import TaskFilter from '../components/TaskFilter'
+import TaskForm from '../components/TaskForm'
 import TaskList from '../components/TaskList'
 import '../components/TaskList.css'
 
@@ -19,6 +20,8 @@ function TasksPage() {
   const [filters, setFilters] = useState(DEFAULT_FILTERS)
   const [reloadKey, setReloadKey] = useState(0)
   const [showCategories, setShowCategories] = useState(false)
+  const [formOpen, setFormOpen] = useState(false)
+  const [editingTask, setEditingTask] = useState(null)
 
 
   useEffect(() => {
@@ -47,6 +50,30 @@ function TasksPage() {
 
   const hasActiveFilters =
     filters.categoryIds.length > 0 || filters.status !== 'all'
+
+
+  function openCreate() {
+    setEditingTask(null)
+    setFormOpen(true)
+  }
+
+
+  function openEdit(task) {
+    setEditingTask(task)
+    setFormOpen(true)
+  }
+
+
+  function closeForm() {
+    setFormOpen(false)
+    setEditingTask(null)
+  }
+
+
+  function handleSaved() {
+    closeForm()
+    setReloadKey((prev) => prev + 1)
+  }
 
 
   function handleCategoryCreated(category) {
@@ -78,7 +105,11 @@ function TasksPage() {
             Личное пространство для ваших планов
           </p>
         </div>
-        <button type="button" className="tasks-page__create">
+        <button
+          type="button"
+          className="tasks-page__create"
+          onClick={openCreate}
+        >
           + Создать задачу
         </button>
       </div>
@@ -96,6 +127,7 @@ function TasksPage() {
         reloadKey={reloadKey}
         hasActiveFilters={hasActiveFilters}
         onResetFilters={handleResetFilters}
+        onEdit={openEdit}
       />
 
 
@@ -113,6 +145,15 @@ function TasksPage() {
           loadError={categoriesError}
           onCreated={handleCategoryCreated}
           onDeleted={handleCategoryDeleted}
+        />
+      )}
+
+
+      {formOpen && (
+        <TaskForm
+          task={editingTask}
+          onClose={closeForm}
+          onSaved={handleSaved}
         />
       )}
     </main>
