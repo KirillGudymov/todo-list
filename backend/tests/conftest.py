@@ -1,4 +1,4 @@
-import pytest
+﻿import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -24,3 +24,11 @@ def client(monkeypatch):
             yield test_client
     finally:
         engine.dispose()
+
+
+@pytest.fixture
+def auth_client(client):
+    result = client.post("/api/auth/register", json={"email": "filter@example.com", "password": "test-password"})
+    assert result.status_code == 201
+    client.headers["Authorization"] = "Bearer " + result.json()["access_token"]
+    return client
