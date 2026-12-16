@@ -1,0 +1,94 @@
+.task-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px 40px;
+  margin-bottom: 24px;
+  padding: 20px 24px;
+  border-radius: 14px;
+  background: #fff;
+}
+
+
+.task-filter__group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+
+.task-filter__group--wide {
+  flex: 1 1 320px;
+}
+
+
+.task-filter__label {
+  font-size: 0.9rem;
+  color: #232b45;
+}
+
+
+.task-filter__hint {
+  font-size: 0.9rem;
+  color: #7a8199;
+}
+
+
+.task-filter__checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+}
+
+
+.task-filter__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.95rem;
+  color: #232b45;
+  cursor: pointer;
+}
+
+
+.task-filter__check input {
+  width: 18px;
+  height: 18px;
+  accent-color: #5b55d6;
+  cursor: pointer;
+}
+
+
+.task-filter__select {
+  min-width: 220px;
+  padding: 12px 14px;
+  border: none;
+  border-radius: 10px;
+  background: #f4f5fb;
+  color: #232b45;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+
+.task-filter__select:focus-visible {
+  outline: 2px solid #5b55d6;
+  outline-offset: 2px;
+}
+
+
+.task-filter__reset {
+  align-self: flex-end;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #5b55d6;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+
+.task-filter__reset:hover {
+  background: #f4f5fb;
+}
